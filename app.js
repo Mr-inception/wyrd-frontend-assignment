@@ -68,13 +68,26 @@ function render(items, today, names) {
     card("blocked", "Blocked", g.blocked, `${blockedLate} already late or due`) +
     card("review", "Waiting on client", g.review, `+${reviewLate} more in late/today`);
 
+  const LIMIT = 10;
+  const rows = (list) => list.map((i) => row(i, today, names)).join("");
+
   $("sections").innerHTML = DISPLAY.map((key) => {
     const s = SECTIONS.find((x) => x.key === key);
+    const list = g[key];
+    const rest = list.length - LIMIT;
+    const more = rest > 0
+      ? `<details class="more"><summary>Show ${rest} more</summary><ul>${rows(list.slice(LIMIT))}</ul></details>`
+      : "";
     return `<details class="section" id="${key}" ${s.open ? "open" : ""}>
-      <summary>${s.title} <span>${g[key].length}</span></summary>
-      <ul>${g[key].map((i) => row(i, today, names)).join("") || '<li class="none">Nothing here.</li>'}</ul>
+      <summary>${s.title} <span>${list.length}</span></summary>
+      <ul>${rows(list.slice(0, LIMIT)) || '<li class="none">Nothing here.</li>'}</ul>${more}
     </details>`;
   }).join("");
+
+  if (!items.length) {
+    $("cards").innerHTML = "";
+    $("sections").innerHTML = '<p class="empty">No work to show. Add work items or clear the filters.</p>';
+  }
 }
 
 async function load(path) {
@@ -84,11 +97,19 @@ async function load(path) {
 }
 
 async function main() {
-  const [{ today, items }, { people }] = await Promise.all([
+  const [{ today, items: raw }, { people }] = await Promise.all([
     load("data/work-items.json"),
     load("data/people-and-clients.json"),
   ]);
   const names = Object.fromEntries(people.map((p) => [p.initials, p.name]));
+
+  // Preview states: ?data=empty or ?data=5x
+  const mode = new URLSearchParams(location.search).get("data");
+  let items = raw;
+  if (mode === "empty") items = [];
+  if (mode === "5x") {
+    items = [1, 2, 3, 4, 5].flatMap((n) => raw.map((i) => ({ ...i, id: `${i.id}-${n}` })));
+  }
   const clients = [...new Set(items.map((i) => i.client))];
 
   $("client-links").innerHTML = clients.map((c) => `<a class="nav-link" href="#">${esc(c)}</a>`).join("");
