@@ -94,3 +94,10 @@ summary span { color: var(--ink-soft); font-size: 16px; }
   .item { flex-direction: column; gap: 4px; }
   .side { flex-direction: row; gap: 10px; align-items: center; text-align: left; }
 }
+
+/* Compact filters on phone */
+@media (max-width: 720px) {
+  .filters { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .filters label { flex-direction: column; align-items: stretch; gap: 4px; }
+  .filters select { max-width: 100%; }
+}
