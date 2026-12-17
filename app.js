@@ -91,9 +91,37 @@ async function main() {
   const names = Object.fromEntries(people.map((p) => [p.initials, p.name]));
   const clients = [...new Set(items.map((i) => i.client))];
 
-  $("subtitle").textContent = `${shortDate(today)} · ${items.length} items across ${clients.length} clients`;
   $("client-links").innerHTML = clients.map((c) => `<a class="nav-link" href="#">${esc(c)}</a>`).join("");
-  render(items, today, names);
+  $("client").innerHTML += clients.map((c) => `<option>${esc(c)}</option>`).join("");
+  $("owner").innerHTML += people.map((p) => `<option value="${esc(p.initials)}">${esc(p.name)}</option>`).join("");
+
+  function update() {
+    const client = $("client").value;
+    const owner = $("owner").value;
+    const shown = items.filter((i) =>
+      (!client || i.client === client) && (!owner || i.owners.includes(owner)));
+    const total = shown.length === items.length
+      ? `${items.length} items across ${clients.length} clients`
+      : `${shown.length} of ${items.length} items`;
+    $("subtitle").textContent = `${shortDate(today)} · ${total}`;
+    render(shown, today, names);
+  }
+
+  $("client").addEventListener("change", update);
+  $("owner").addEventListener("change", update);
+  $("clear").addEventListener("click", () => {
+    $("client").value = "";
+    $("owner").value = "";
+    update();
+  });
+  $("client-links").addEventListener("click", (e) => {
+    const link = e.target.closest("a");
+    if (!link) return;
+    e.preventDefault();
+    $("client").value = link.textContent;
+    update();
+  });
+  update();
 
   $("cards").addEventListener("click", (e) => {
     const button = e.target.closest("[data-target]");
